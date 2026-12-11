@@ -140,6 +140,20 @@ def scrape(site, timeout=10, budget=45):
         return ""
 
 
+def guess_column(columns):
+    """Pick the column holding each business's own website (never Booking / Google Maps links)."""
+    cols = list(columns)
+    low = [str(c).lower().strip() for c in cols]
+    for want in ("website", "web site", "website url", "site", "url", "link"):
+        if want in low:
+            return cols[low.index(want)]
+    bad = ("booking", "maps", "google", "reserve", "order", "menu", "image", "photo")
+    for c, l in zip(cols, low):
+        if any(k in l for k in ("website", "url", "site", "web")) and not any(b in l for b in bad):
+            return c
+    return cols[0]
+
+
 st.title("📧 Email Extractor")
 st.write("Upload a CSV or Excel file with a column of website links. The app visits each site and adds an **Email** column.")
 
@@ -148,7 +162,7 @@ if up:
     df = pd.read_excel(up) if up.name.lower().endswith("xlsx") else pd.read_csv(up)
     df = df.reset_index(drop=True)
     st.caption(f"{len(df)} rows loaded")
-    guess = next((i for i, c in enumerate(df.columns) if any(k in c.lower() for k in ("website", "url", "site", "web"))), 0)
+    guess = list(df.columns).index(guess_column(df.columns))
     col = st.selectbox("Which column has the website links?", df.columns, index=guess)
 
     c1, c2, c3 = st.columns(3)
